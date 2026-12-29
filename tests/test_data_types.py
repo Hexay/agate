@@ -370,6 +370,24 @@ class TestDateTime(unittest.TestCase):
             datetime.datetime(2015, 1, 1, 2, 34, 0)
         ))
 
+    def test_cast_parser_fraction(self):
+        values = (
+            ('2024-01-02 10:11:12.345678', 345678),
+            ('2024-01-02 10:11:12.5', 500000),
+            ('2024-01-02 10:11:12.012', 12000),
+            ('2024-01-02 10:11:12,345', 345000),
+            ('2024-01-02 10:11:12.123456789', 123456),
+            ('2024-01-02 10:11:12.000000', 0),
+            ('2024-01-02 101112.345', 345000),
+            ('1/2/2024 10:11:12.345 AM', 345000),
+            ('January 2nd, 2024 10:11:12.345', 345000),
+            ('10:11:12.345 1/2/2024', 345000),
+            ('10:11:12 1.2.2024', 0),
+        )
+        for value, microsecond in values:
+            with self.subTest(value=value):
+                self.assertEqual(self.type.cast(value), datetime.datetime(2024, 1, 2, 10, 11, 12, microsecond))
+
     def test_cast_parser_timezone(self):
         tzinfo = ZoneInfo('America/Los_Angeles')
         datetime_type = DateTime(timezone=tzinfo)

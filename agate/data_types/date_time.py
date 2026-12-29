@@ -1,11 +1,15 @@
 import datetime
 import locale
+import re
 
 import isodate
 import parsedatetime
 
 from agate.data_types.base import DataType
 from agate.exceptions import CastError
+
+#: The digits after the seconds, in times like 10:11:12.345 and 101112,345
+SECOND_FRACTION = re.compile(r'(?::\d\d?:\d\d?|\b\d{5,6})[.,](\d+)')
 
 
 class DateTime(DataType):
@@ -104,6 +108,10 @@ class DateTime(DataType):
             )
 
             if matched_text == d and ctx.hasDate and ctx.hasTime:
+                # parsedatetime matches fractions of a second, but drops them.
+                fraction = SECOND_FRACTION.search(d)
+                if fraction:
+                    return value.replace(microsecond=int(fraction.group(1)[:6].ljust(6, '0')))
                 return value
             if matched_text == d and ctx.hasDate and not ctx.hasTime:
                 return datetime.datetime.combine(value.date(), datetime.time.min)
